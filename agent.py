@@ -47,7 +47,7 @@ def write_posts(config, today):
     ]
     if config.get("day_1_date"):
         day = (today - datetime.date.fromisoformat(config["day_1_date"])).days + 1
-        facts.append(f"Today is Day {day} of the challenge.")
+        facts.append(f"Today is Day {day} of the challenge. Start every post and caption with 'Day {day}'.")
     if config.get("news"):
         facts.append("News: " + config["news"])
 
