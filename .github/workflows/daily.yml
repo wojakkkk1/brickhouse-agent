@@ -1,0 +1,29 @@
+name: SMM agent
+
+on:
+  schedule:
+    - cron: "7 13 * * *"   # 17:07 Baku
+    - cron: "7 17 * * *"   # 21:07 Baku
+  workflow_dispatch:
+    inputs:
+      test_only:
+        description: "Test only (do not publish)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python agent.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          TEST_ONLY: ${{ github.event.inputs.test_only || 'false' }}
