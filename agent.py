@@ -116,7 +116,7 @@ def main():
     if len(posts["x"]) > 280:
         posts["x"] = "One $10 brick at a time, I am building my house. Claim yours: 30kbrickhouse.com"
 
-    number = today.toordinal() * 2 + (1 if now.hour >= 15 else 0)
+    number = today.toordinal()  # one post a day: the next file each day
     media = {
         "twitter": pick(IMAGE, number),
         "instagram": pick(IMAGE + VIDEO, number),
