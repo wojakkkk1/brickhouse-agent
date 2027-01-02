@@ -52,18 +52,18 @@ def write_posts(config, today):
         facts.append("News: " + config["news"])
 
     prompt = (
-        "You write social media posts for my project. Write in first person, in simple "
+        "You write two short parts of my daily social media post, in first person, in simple "
         "English, for people in the EU and US. Be warm and honest.\n\nFACTS:\n- "
         + "\n- ".join(facts)
         + "\n\nUse only these facts. Never invent sales, buyers, numbers, quotes or urgency. "
         "Never promise profit or anything in return beyond the brick. "
-        f"Today is {today:%A, %d %B %Y} and this is post time {datetime.datetime.now(datetime.timezone.utc):%H} UTC, "
-        "so pick a fresh angle.\n\n"
+        f"Today is {today:%A, %d %B %Y}, so pick a fresh angle.\n\n"
         + (f"My wishes for style and topic (the rules above still apply): {config['instructions']}\n\n"
-           if config.get("instructions") else "") +
-        'Answer with JSON only: {"x": "under 250 characters, include 30kbrickhouse.com", '
-        '"instagram": "caption with 5 hashtags, say link in bio", '
-        '"tiktok": "short caption with 3 hashtags"}'
+           if config.get("instructions") else "")
+        + "The day number, progress line and website are added automatically, so do NOT write them, "
+        "and ignore any wish about format or hashtags.\n"
+        'Answer with JSON only: {"main": "the main text, one or two sentences, at most 100 characters", '
+        '"closing": "Get your brick, or something close to it, at most 30 characters, no punctuation at the end"}'
     )
     data = send(
         "https://api.anthropic.com/v1/messages",
@@ -73,7 +73,23 @@ def write_posts(config, today):
         {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"},
     )
     text = "".join(b["text"] for b in data["content"] if b["type"] == "text")
-    return json.loads(text[text.find("{"): text.rfind("}") + 1])
+    parts = json.loads(text[text.find("{"): text.rfind("}") + 1])
+
+    day = ""
+    if config.get("day_1_date"):
+        day = f"#Day{(today - datetime.date.fromisoformat(config['day_1_date'])).days + 1} of "
+    header = day + "selling ad space on online bricks to build an actual house"
+    header = header[0].upper() + header[1:]
+
+    def compose(main, closing):
+        blocks = [header, f"Progress: {config['bricks_sold']}/3000", main,
+                  f"{closing or 'Get your brick'}: 30kbrickhouse.com"]
+        return "\n\n".join(b for b in blocks if b)
+
+    main, closing = parts.get("main", "").strip(), parts.get("closing", "").strip().rstrip(" .:!")
+    post = compose(main, closing)
+    x = post if len(post) <= 280 else compose(main if len(main) <= 100 else "", "")
+    return {"x": x, "instagram": post, "tiktok": post}
 
 
 def pick(kinds, number):
@@ -113,9 +129,6 @@ def main():
     test = os.environ.get("TEST_ONLY") == "true"
 
     posts = write_posts(config, today)
-    if len(posts["x"]) > 280:
-        posts["x"] = "One $10 brick at a time, I am building my house. Claim yours: 30kbrickhouse.com"
-
     number = today.toordinal()  # one post a day: the next file each day
     media = {
         "twitter": pick(IMAGE, number),
